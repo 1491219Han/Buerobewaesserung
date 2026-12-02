@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pflanze</title>
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--text:#1d1f1c;--muted:#6b6f68;--line:#e3e5df;--accent:#2f7d4f;--accent-bg:#e4f2e8;--water:#2f6fd6;--water-bg:#e3edfb;--warn:#b5542a;--warn-bg:#fbe9e0;--danger:#c0392b;--radius:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#141614;--card:#1e211e;--text:#eef0ec;--muted:#9da29a;--line:#2e322d;--accent:#6cc18f;--accent-bg:#1f3427;--water:#7aa8f2;--water-bg:#1d2a40;--warn:#f0a07a;--warn-bg:#3a2419;--danger:#ef6b5c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:26px;margin:4px 0 2px;font-weight:600}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--muted)}
+button{font:inherit;border:0;border-radius:12px;padding:14px 16px;font-weight:600;cursor:pointer;width:100%;background:var(--accent);color:#fff}
+button.second{background:var(--accent-bg);color:var(--accent)}
+button.stop{background:var(--danger);color:#fff}
+button:disabled{opacity:.45}
+input[type=number],input[type=password],input[type=text]{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.big{font-size:44px;font-weight:700;line-height:1}
+.unit{font-size:18px;color:var(--muted);font-weight:500}
+.bar{position:relative;height:14px;border-radius:7px;background:var(--water-bg);margin:12px 0 4px;overflow:visible}
+.bar>i{display:block;height:100%;border-radius:7px;background:var(--water);transition:width .4s}
+.bar>b{position:absolute;top:-5px;width:3px;height:24px;background:var(--warn);border-radius:2px;transition:left .4s}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--accent-bg);color:var(--accent)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.water{background:var(--water-bg);color:var(--water)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tank{width:46px;height:64px;border:3px solid var(--water);border-radius:6px 6px 10px 10px;position:relative;overflow:hidden;flex:none}
+.tank>i{position:absolute;left:0;right:0;bottom:0;background:var(--water);opacity:.8;transition:height .4s}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.switch input{appearance:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{left:23px}
+details summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+details summary::after{content:"›";transform:rotate(90deg);color:var(--muted)}
+details[open] summary::after{transform:rotate(-90deg)}
+.field{margin-top:14px}
+.field label{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.field label span{color:var(--accent)}
+.step{display:none}.step.on{display:block}
+.banner{border-radius:12px;padding:12px;font-size:14px;margin-bottom:14px;background:var(--warn-bg);color:var(--warn)}
+#log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--muted);max-height:120px;overflow:auto;white-space:pre-wrap}
+.drop{display:inline-block;width:10px;height:14px;background:var(--water);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:fall 1s infinite}
+@keyframes fall{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Pflanze</h1>
+  <p class="sub" id="state">Nicht verbunden</p>
+
+  <!-- Verbinden -->
+  <section class="card" id="connectCard">
+    <h2>Mit der Bewässerung verbinden</h2>
+    <p class="hint" style="margin:0 0 12px">Bluetooth am iPhone einschalten, in der Nähe der Pflanze sein und auf «Verbinden» tippen. Im folgenden Fenster das Gerät «Pflanze» auswählen.</p>
+    <div class="field" style="margin-top:0">
+      <label for="pin">PIN des Geräts</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="z.B. 4711">
+      <p class="hint">Wird nur auf diesem iPhone gespeichert.</p>
+    </div>
+    <button id="btnConnect" style="margin-top:14px">Verbinden</button>
+    <p class="hint hidden" id="noBle">Dieser Browser kann kein Bluetooth. Bitte die Seite in der kostenlosen App «Bluefy» öffnen.</p>
+  </section>
+
+  <div id="app" class="hidden">
+    <div class="banner hidden" id="bannerTest">Testbetrieb: Die Werte sind simuliert und die Pumpe ist noch nicht freigegeben.</div>
+    <div class="banner hidden" id="bannerEmpty"><b>Wassertank leer.</b> Bitte nachfüllen – bis dahin wird nicht gegossen.</div>
+
+    <!-- Übersicht -->
+    <section class="card">
+      <h2>Erde</h2>
+      <div class="row" style="align-items:flex-end">
+        <div><span class="big" id="moist">–</span><span class="unit"> % feucht</span></div>
+        <div style="flex:none" id="moistPill" class="pill">–</div>
+      </div>
+      <div class="bar"><i id="moistBar" style="width:0"></i><b id="thrMark" style="left:35%"></b></div>
+      <p class="hint">Die orange Markierung ist die Schwelle: Ist die Erde trockener, wird automatisch gegossen.</p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Wassertank</h2>
+        <div class="row" style="gap:14px">
+          <div class="tank"><i id="tankFill" style="height:0"></i></div>
+          <div><div style="font-size:24px;font-weight:700" id="tankTxt">–</div><div class="hint" id="tankHint" style="margin:0"></div></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Pumpe</h2>
+        <div style="font-size:20px;font-weight:700" id="pumpTxt">–</div>
+        <div class="hint" id="pumpHint" style="margin:4px 0 0"></div>
+      </section>
+    </div>
+
+    <!-- Giessen -->
+    <section class="card">
+      <h2>Giessen</h2>
+      <div class="switch">
+        <div><b>Automatisch giessen</b><p class="hint" style="margin:2px 0 0">Giesst selbst, sobald die Erde zu trocken ist.</p></div>
+        <input type="checkbox" id="auto" aria-label="Automatisch giessen">
+      </div>
+      <div class="field">
+        <label for="amount"><span style="color:var(--text)" id="amountLbl">Menge</span><span id="amountOut">–</span></label>
+        <input type="range" id="amount" min="1" max="60" step="1" value="5">
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button id="btnWater">Jetzt giessen</button>
+        <button id="btnStop" class="stop">Stopp</button>
+      </div>
+    </section>
+
+    <!-- Einstellungen -->
+    <section class="card">
+      <details>
+        <summary>Einstellungen</summary>
+        <div class="field">
+          <label for="sThr">Ab wann giessen<span id="sThrOut">–</span></label>
+          <input type="range" id="sThr" min="5" max="90" step="1">
+          <p class="hint">Unter dieser Feuchte wird gegossen. Höher = feuchtere Erde.</p>
+        </div>
+        <div class="field">
+          <label for="sDose">Menge pro Giessvorgang<span id="sDoseOut">–</span></label>
+          <input type="range" id="sDose" min="1" max="60" step="1">
+        </div>
+        <div class="field">
+          <label for="sSoak">Wartezeit danach<span id="sSoakOut">–</span></label>
+          <input type="range" id="sSoak" min="1" max="120" step="1">
+          <p class="hint">Zeit zum Einsickern, bevor erneut gemessen und gegossen wird.</p>
+        </div>
+        <button id="btnSave" style="margin-top:16px">Einstellungen speichern</button>
+      </details>
+    </section>
+
+    <!-- Pumpe kalibrieren -->
+    <section class="card">
+      <details>
+        <summary>Pumpe einmessen</summary>
+        <p class="hint" id="calInfo">Damit die App in Millilitern rechnen kann, misst du einmal, wie viel die Pumpe fördert.</p>
+        <div class="step on" id="cal1">
+          <p><b>1.</b> Leeren Becher auf die Waage stellen, Waage auf 0 setzen und den Becher unter den Schlauch halten.</p>
+          <button id="btnCalStart">30 Sekunden pumpen</button>
+        </div>
+        <div class="step" id="cal2">
+          <p><b>2.</b> Pumpe läuft … <span id="calCount"></span></p>
+          <button class="stop" id="btnCalAbort">Abbrechen</button>
+        </div>
+        <div class="step" id="cal3">
+          <p><b>3.</b> Becher wiegen und das Gewicht des Wassers eintragen.</p>
+          <div class="row"><input type="number" id="calGram" inputmode="decimal" step="0.01" placeholder="Gramm"><button id="btnCalSave" style="flex:none;width:auto">Speichern</button></div>
+        </div>
+        <div class="step" id="cal4">
+          <p id="calResult"></p>
+          <button class="second" id="btnCalAgain">Nochmals einmessen</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- Sensor kalibrieren -->
+    <section class="card">
+      <details>
+        <summary>Feuchtesensor einstellen</summary>
+        <p class="hint">Sagt dem Gerät, was «ganz trocken» und «ganz nass» bedeutet. Aktueller Rohwert: <b id="rawMv">–</b> mV</p>
+        <p style="margin-bottom:6px"><b>1.</b> Sonde sauber und trocken an die Luft halten.</p>
+        <button class="second" id="btnDry">Das ist «trocken»</button>
+        <p style="margin:14px 0 6px"><b>2.</b> Sonde bis zur Markierung in ein Glas Wasser stellen.</p>
+        <button class="second" id="btnWet">Das ist «nass»</button>
+      </details>
+    </section>
+
+    <!-- Testbetrieb -->
+    <section class="card hidden" id="simCard">
+      <details>
+        <summary>Testbetrieb (Simulation)</summary>
+        <div class="field"><label for="simM">Erdfeuchte<span id="simMOut">–</span></label><input type="range" id="simM" min="0" max="100" step="1"></div>
+        <div class="field"><label for="simT">Wassertank<span id="simTOut">–</span></label><input type="range" id="simT" min="0" max="100" step="1"></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>Meldungen</summary>
+        <div id="log"></div>
+      </details>
+    </section>
+
+    <button class="second" id="btnDisconnect">Trennen</button>
+  </div>
+</main>
+
+<script>
+const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const $ = id => document.getElementById(id);
+
+let dev = null, rxChar = null, rxBuf = '', poll = null, authed = false;
+let st = null, cfg = null, calTimer = null, calEnd = 0;
+let writeChain = Promise.resolve();
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function log(t) {
+  const el = $('log');
+  el.textContent = (new Date().toLocaleTimeString() + '  ' + t + '\n' + el.textContent).slice(0, 4000);
+}
+function setState(t) { $('state').textContent = t; }
+
+if (!navigator.bluetooth) { $('noBle').classList.remove('hidden'); $('btnConnect').disabled = true; }
+$('pin').value = load('pin') || '';
+
+// ---------- Bluetooth ----------
+function send(cmd) {
+  writeChain = writeChain.then(async () => {
+    if (!rxChar) return;
+    const data = enc.encode(cmd + '\n');
+    try {
+      if (rxChar.writeValueWithoutResponse) await rxChar.writeValueWithoutResponse(data);
+      else await rxChar.writeValue(data);
+    } catch (e) { log('Senden fehlgeschlagen: ' + e.message); }
+  });
+  return writeChain;
+}
+
+function onLine(line) {
+  line = line.trim();
+  if (!line) return;
+  if (line[0] === '{') {
+    try {
+      const o = JSON.parse(line);
+      if (o.cfg) { cfg = o; renderCfg(); } else { st = o; render(); }
+    } catch (e) { log('Unlesbar: ' + line); }
+    return;
+  }
+  log(line);
+  if (line.startsWith('Angemeldet')) {
+    authed = true; store('pin', $('pin').value.trim());
+    $('connectCard').classList.add('hidden'); $('app').classList.remove('hidden');
+    setState('Verbunden mit «Pflanze»');
+    send('cfg'); send('j');
+    clearInterval(poll); poll = setInterval(() => send('j'), 1500);
+  } else if (line.startsWith('Falscher PIN')) {
+    setState('PIN falsch – bitte prüfen'); disconnect();
+  } else if (line.startsWith('Foerderrate')) {
+    const m = line.match(/([\d.]+) mL\/s/);
+    $('calResult').textContent = m ? 'Fertig: Die Pumpe fördert ' + (+m[1]).toFixed(2) + ' mL pro Sekunde. Die Menge wird jetzt in Millilitern angezeigt.' : line;
+    showCal(4); send('cfg');
+  } else if (line.includes('gespeichert')) {
+    send('cfg');
+  }
+}
+
+async function connect() {
+  const pin = $('pin').value.trim();
+  if (pin.length < 4) { setState('Bitte zuerst die PIN eingeben (mind. 4 Zeichen)'); $('pin').focus(); return; }
+  try {
+    setState('Suche Gerät …');
+    dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [NUS] }, { namePrefix: 'Pflanze' }], optionalServices: [NUS] });
+    dev.addEventListener('gattserverdisconnected', onDisconnected);
+    setState('Verbinde …');
+    const server = await dev.gatt.connect();
+    const svc = await server.getPrimaryService(NUS);
+    rxChar = await svc.getCharacteristic(RX);
+    const txChar = await svc.getCharacteristic(TX);
+    txChar.addEventListener('characteristicvaluechanged', ev => {
+      rxBuf += dec.decode(ev.target.value);
+      let i;
+      while ((i = rxBuf.indexOf('\n')) >= 0) { onLine(rxBuf.slice(0, i)); rxBuf = rxBuf.slice(i + 1); }
+    });
+    await txChar.startNotifications();
+    setState('Anmelden …');
+    send('auth ' + pin);
+  } catch (e) {
+    setState(e.name === 'NotFoundError' ? 'Kein Gerät ausgewählt' : 'Verbindung fehlgeschlagen: ' + e.message);
+  }
+}
+
+function disconnect() { if (dev && dev.gatt.connected) dev.gatt.disconnect(); else onDisconnected(); }
+
+function onDisconnected() {
+  clearInterval(poll); authed = false; rxChar = null; rxBuf = '';
+  $('app').classList.add('hidden'); $('connectCard').classList.remove('hidden');
+  if (!$('state').textContent.startsWith('PIN')) setState('Verbindung getrennt');
+}
+
+// ---------- Anzeige ----------
+function fmtDose(ms) {
+  if (cfg && cfg.mlps > 0) return (ms / 1000 * cfg.mlps).toFixed(0) + ' mL';
+  return Math.round(ms / 1000) + ' s';
+}
+
+function render() {
+  if (!st) return;
+  $('moist').textContent = st.m;
+  $('moistBar').style.width = st.m + '%';
+  $('rawMv').textContent = st.mv;
+  const thr = cfg ? cfg.thr : 35;
+  const p = $('moistPill');
+  if (st.m < thr) { p.textContent = 'zu trocken'; p.className = 'pill warn'; }
+  else if (st.m > 85) { p.textContent = 'sehr nass'; p.className = 'pill water'; }
+  else { p.textContent = 'gut'; p.className = 'pill'; }
+
+  $('tankFill').style.height = st.t + '%';
+  $('tankTxt').textContent = st.ok ? (st.tl ? st.t + ' %' : 'Voll') : 'Leer';
+  $('tankHint').textContent = st.ok ? 'genug Wasser' : 'bitte nachfüllen';
+  $('bannerEmpty').classList.toggle('hidden', !!st.ok);
+
+  if (st.on) {
+    $('pumpTxt').innerHTML = '<span class="drop"></span> Giesst';
+    $('pumpHint').textContent = st.rest ? 'noch ' + st.rest + ' s' : 'läuft';
+  } else {
+    $('pumpTxt').textContent = 'Bereit';
+    $('pumpHint').textContent = st.d + '× gegossen';
+  }
+  $('btnWater').disabled = !!st.on || !st.ok;
+
+  const a = $('auto');
+  if (document.activeElement !== a) a.checked = !!st.a;
+
+  $('bannerTest').classList.toggle('hidden', !(st.sim || !st.en));
+  $('bannerTest').textContent = st.sim ? 'Testbetrieb: Die Werte sind simuliert.' + (st.en ? '' : ' Die Pumpe ist noch nicht freigegeben.')
+                                       : 'Die Pumpe ist noch nicht freigegeben (PUMP_ENABLED im Code).';
+  $('simCard').classList.toggle('hidden', !st.sim);
+  if (st.sim && document.activeElement !== $('simM')) { $('simM').value = st.m; $('simMOut').textContent = st.m + ' %'; }
+  if (st.sim && document.activeElement !== $('simT')) { $('simT').value = st.t; $('simTOut').textContent = st.t + ' %'; }
+
+  // Kalibrierlauf: Countdown
+  if (calEnd && !st.on && Date.now() > calEnd - 25000) { calEnd = 0; clearInterval(calTimer); showCal(3); }
+}
+
+function renderCfg() {
+  if (!cfg) return;
+  $('thrMark').style.left = cfg.thr + '%';
+  $('sThr').value = cfg.thr; $('sThrOut').textContent = cfg.thr + ' %';
+  $('sDose').value = Math.round(cfg.dose / 1000); $('sDoseOut').textContent = fmtDose(cfg.dose);
+  $('sSoak').value = Math.max(1, Math.round(cfg.soak / 60)); $('sSoakOut').textContent = Math.round(cfg.soak / 60) + ' min';
+  const ml = cfg.mlps > 0;
+  $('amountLbl').textContent = ml ? 'Menge' : 'Dauer';
+  if (ml) { $('amount').min = 5; $('amount').max = 200; $('amount').step = 5; }
+  else    { $('amount').min = 1; $('amount').max = 60;  $('amount').step = 1; }
+  if (!$('amount').dataset.touched) $('amount').value = ml ? Math.max(5, Math.round(cfg.dose / 1000 * cfg.mlps / 5) * 5) : Math.round(cfg.dose / 1000);
+  updAmount();
+  $('calInfo').textContent = ml ? 'Eingemessen: ' + cfg.mlps.toFixed(2) + ' mL pro Sekunde. Neu einmessen, wenn sich der Schlauch verändert hat.'
+                                : 'Damit die App in Millilitern rechnen kann, misst du einmal, wie viel die Pumpe fördert.';
+  render();
+}
+
+function updAmount() {
+  const v = +$('amount').value;
+  $('amountOut').textContent = (cfg && cfg.mlps > 0) ? v + ' mL' : v + ' s';
+}
+
+function showCal(n) { for (let i = 1; i <= 4; i++) $('cal' + i).classList.toggle('on', i === n); }
+
+// ---------- Bedienung ----------
+$('btnConnect').onclick = connect;
+$('btnDisconnect').onclick = disconnect;
+$('btnStop').onclick = () => send('s').then(() => send('j'));
+$('auto').onchange = e => send('set auto ' + (e.target.checked ? 1 : 0));
+$('amount').oninput = () => { $('amount').dataset.touched = 1; updAmount(); };
+$('btnWater').onclick = () => {
+  const v = +$('amount').value;
+  send(cfg && cfg.mlps > 0 ? 'v' + v : 'd' + v * 1000).then(() => send('j'));
+};
+
+$('sThr').oninput  = e => { $('sThrOut').textContent = e.target.value + ' %'; $('thrMark').style.left = e.target.value + '%'; };
+$('sDose').oninput = e => { $('sDoseOut').textContent = fmtDose(e.target.value * 1000); };
+$('sSoak').oninput = e => { $('sSoakOut').textContent = e.target.value + ' min'; };
+$('btnSave').onclick = async () => {
+  await send('set thr ' + $('sThr').value);
+  await send('set dose ' + $('sDose').value * 1000);
+  await send('set soak ' + $('sSoak').value * 60);
+  $('btnSave').textContent = 'Gespeichert ✓';
+  setTimeout(() => $('btnSave').textContent = 'Einstellungen speichern', 1500);
+};
+
+$('btnCalStart').onclick = () => {
+  send('k30000'); showCal(2);
+  calEnd = Date.now() + 30000;
+  clearInterval(calTimer);
+  calTimer = setInterval(() => {
+    const s = Math.max(0, Math.ceil((calEnd - Date.now()) / 1000));
+    $('calCount').textContent = 'noch ' + s + ' s';
+    if (s === 0) { clearInterval(calTimer); calEnd = 0; showCal(3); }
+  }, 250);
+};
+$('btnCalAbort').onclick = () => { send('s'); clearInterval(calTimer); calEnd = 0; showCal(1); };
+$('btnCalSave').onclick = () => {
+  const g = parseFloat(($('calGram').value || '').replace(',', '.'));
+  if (!(g > 0)) { $('calGram').focus(); $('calGram').placeholder = 'Bitte Gramm eingeben'; return; }
+  send('c' + g);
+};
+$('btnCalAgain').onclick = () => { $('calGram').value = ''; showCal(1); };
+
+$('btnDry').onclick = () => st && send('set dry ' + st.mv);
+$('btnWet').onclick = () => st && send('set wet ' + st.mv);
+
+$('simM').oninput = e => $('simMOut').textContent = e.target.value + ' %';
+$('simT').oninput = e => $('simTOut').textContent = e.target.value + ' %';
+$('simM').onchange = e => send('m' + e.target.value);
+$('simT').onchange = e => send('t' + e.target.value);
+</script>
+</body>
+</html>
